@@ -1,39 +1,83 @@
-export async function applyEffect(player, effect) {
-    const effectMap = {
-      speed: 'effect @s speed 600 5 true',
-      haste: 'effect @s haste 600 5 true',
-      strength: 'effect @s strength 600 5 true',
-      instant_health: 'effect @s instant_health 600 5 true',
-      jump_boost: 'effect @s jump_boost 600 5 true',
-      regeneration: 'effect @s regeneration 600 5 true',
-      resistance: 'effect @s resistance 600 5 true',
-      fire_resistance: 'effect @s fire_resistance 600 5 true',
-      water_breathing: 'effect @s water_breathing 600 5 true',
-      night_vision: 'effect @s night_vision 600 5 true',
-      health_boost: 'effect @s health_boost 600 5 true',
-      absorption: 'effect @s absorption 600 5 true',
-      saturation: 'effect @s saturation 600 5 true',
-      conduit_power: 'effect @s conduit_power 600 5 true',
-      slow_falling: 'effect @s slow_falling 600 5 true',
-      village_hero: 'effect @s village_hero 600 5 true',
-      invisibility: 'effect @s invisibility 600 5 true',
-      slowness: 'effect @s slowness 600 5 true',
-      mining_fatigue: 'effect @s mining_fatigue 600 5 true',
-      instant_damage: 'effect @s instant_damage 600 5 true',
-      nausea: 'effect @s nausea 600 5 true',
-      blindness: 'effect @s blindness 600 5 true',
-      hunger: 'effect @s hunger 600 5 true',
-      weakness: 'effect @s weakness 600 5 true',
-      poison: 'effect @s poison 600 5 true',
-      wither: 'effect @s wither 600 5 true',
-      levitation: 'effect @s levitation 600 5 true',
-      fatal_poison: 'effect @s fatal_poison 600 5 true',
-      bad_omen: 'effect @s bad_omen 600 5 true',
-      darkness: 'effect @s darkness 600 5 true'
-    };
-  
-    if (effectMap[effect]) {
-      await player.runCommandAsync(effectMap[effect]);
-    }
+import { TicksPerSecond } from "@minecraft/server";
+import { getEffectDef } from "../data/effects.js";
+
+// addEffect の duration 上限（tick）。20,000,000 tick = 約11.5日。
+// 「無限」を選んだ場合はこの値を入れて実質無限にする。
+export const MAX_DURATION_TICKS = 20000000;
+
+/**
+ * 秒数を tick に変換し、API の上限・下限に収める。
+ * @param {number} seconds
+ * @returns {number} ticks (1 .. MAX_DURATION_TICKS)
+ */
+export function secondsToTicks(seconds) {
+  const ticks = Math.round(seconds * TicksPerSecond);
+  return Math.min(Math.max(ticks, 1), MAX_DURATION_TICKS);
+}
+
+/**
+ * エフェクトを付与する（コマンドではなくネイティブAPIを使う）。
+ * @param {import("@minecraft/server").Player} target
+ * @param {{id: string, instant?: boolean}} def
+ * @param {{durationSeconds: number|null, level: number, hideParticles: boolean}} options
+ *   durationSeconds が null の場合は実質無限。
+ * @returns {boolean} 成功したら true
+ */
+export function applyEffect(target, def, options) {
+  try {
+    // 即時効果は持続時間の概念がないので最小値を入れる
+    const durationTicks = def.instant
+      ? 1
+      : options.durationSeconds === null
+        ? MAX_DURATION_TICKS
+        : secondsToTicks(options.durationSeconds);
+    target.addEffect(def.id, durationTicks, {
+      amplifier: Math.min(Math.max(options.level, 1), 255) - 1,
+      showParticles: !options.hideParticles,
+    });
+    return true;
+  } catch (e) {
+    console.warn(`[EasyEffects] addEffect failed (${def.id}): ${e}`);
+    return false;
   }
-  
+}
+
+/**
+ * エフェクトを1つ消す。
+ * @returns {boolean} 消せたら true（付いていなかった場合は false）
+ */
+export function removeEffect(target, id) {
+  try {
+    return target.removeEffect(id);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 対象に今付いている効果の一覧を返す。
+ * @returns {{def: object|undefined, typeId: string, level: number, durationSeconds: number}[]}
+ */
+export function getActiveEffects(target) {
+  try {
+    return target.getEffects().map((effect) => ({
+      def: getEffectDef(effect.typeId),
+      typeId: effect.typeId,
+      level: (effect.amplifier ?? 0) + 1,
+      durationSeconds: Math.floor((effect.duration ?? 0) / TicksPerSecond),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/** 秒数を「10分」「1時間30分」「45秒」のような表記にする */
+export function formatDuration(totalSeconds) {
+  if (totalSeconds >= MAX_DURATION_TICKS / TicksPerSecond - 1) return "無限";
+  const h = Math.floor(totalSeconds / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = totalSeconds % 60;
+  if (h > 0) return m > 0 ? `${h}時間${m}分` : `${h}時間`;
+  if (m > 0) return s > 0 ? `${m}分${s}秒` : `${m}分`;
+  return `${s}秒`;
+}

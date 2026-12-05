@@ -1,33 +1,18 @@
-import { world } from '@minecraft/server';
-import { ActionFormData } from '@minecraft/server-ui'; // これを追加
-import { showBuffMenu } from './buffMenu/buffMenu.js';
-import { showDebuffMenu } from './debuffMenu/debuffMenu.js';
-import { showClearMenu } from './clearMenu/clearMenu.js';
+import { world } from "@minecraft/server";
+import { CONFIG } from "./config.js";
+import { showMainMenu } from "./menus/menu.js";
 
-world.afterEvents.itemUse.subscribe(event => {
+// 醸造台（設定で変更可）を使うとメニューを開く
+world.afterEvents.itemUse.subscribe((event) => {
   const player = event.source;
+  if (event.itemStack?.typeId !== CONFIG.triggerItem) return;
 
-  if (event.itemStack.typeId === 'minecraft:brewing_stand') {
-    showMainMenu(player).catch(console.error);
+  if (CONFIG.requiredTag && !player.hasTag(CONFIG.requiredTag)) {
+    player.sendMessage("§cこのメニューを使う権限がありません");
+    return;
   }
+
+  showMainMenu(player).catch((e) =>
+    console.warn(`[EasyEffects] menu error: ${e}`),
+  );
 });
-
-/** @param {Player} player */
-async function showMainMenu(player) {
-  const options = [
-    { label: 'バフ', action: () => showBuffMenu(player) },
-    { label: 'デバフ', action: () => showDebuffMenu(player) },
-    { label: 'クリア', action: () => showClearMenu(player) },
-  ];
-
-  const form = new ActionFormData();
-  options.forEach(option => form.button(option.label));
-  const { canceled, selection } = await form.show(player);
-
-  if (canceled) return;
-
-  // 選択したメニューを表示
-  if (selection !== null) {
-    await options[selection].action();
-  }
-}
