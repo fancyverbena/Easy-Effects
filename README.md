@@ -1,12 +1,13 @@
 # Easy Effects
 
-醸造台を使うだけで、バフ・デバフをかんたんに付けられる Minecraft Bedrock 向けアドオンです。
+独自アイテム「エフェクトメニュー」を使うだけで、バフ・デバフをかんたんに付けられる Minecraft Bedrock 向けアドオンです。
 旧名「Easy-buff-debuff-add-ons」から v2.0.0 で改名し、中身も全面リニューアルしました。
 
 ## 使い方
 
-1. このパックをワールドに適用し、**「ベータ API」実験を有効化**してください（`beta` 版 API を使っているため必須です）
-2. ゲーム内で**醸造台**を手に持って使う（右クリック / タップ）とメニューが開きます
+1. **ビヘイビアパックと、フォルダ内の `resource_pack/`（リソースパック）の両方**をワールドに適用し、**「ベータ API」実験を有効化**してください（`beta` 版 API を使っているため必須です）
+2. 独自アイテム**「エフェクトメニュー」**（クリスタルのアイテム）を手に持って使う（右クリック / タップ）とメニューが開きます
+   - 入手方法：初回スポーン時に自動で配られます／醸造台＋ガラス瓶でクラフト／クリエイティブインベントリ／`/give @s easy_effects:menu`
 3. バフ / デバフ / プリセットから付けたい効果を選び、**持続時間（10秒〜無限）とレベル（1〜10）**、パーティクルの表示を設定して付与します
 
 ## できること
@@ -24,7 +25,8 @@
 
 | 項目 | 内容 |
 |---|---|
-| `triggerItem` | メニューを開くアイテム（初期値: 醸造台） |
+| `triggerItem` | メニューを開くアイテム（初期値: 独自アイテム `easy_effects:menu`） |
+| `giveMenuItemOnJoin` | 初回スポーン時にメニューアイテムを自動で配るか |
 | `requiredTag` | 使える人をタグで制限（空文字なら全員OK、例: `"admin"`） |
 | `allowTargetOthers` | 他プレイヤーへの付与を許可するか |
 | `defaultHideParticles` | パーティクルを隠す設定の初期値 |
@@ -35,6 +37,11 @@
 - `@minecraft/server` / `@minecraft/server-ui` は manifest で `beta` 指定のため、ゲーム側の最新ベータ API に追従します
 
 ## 更新履歴
+
+### v2.1.0
+- メニューを開くアイテムを醸造台から独自アイテム「エフェクトメニュー」に変更（クリスタルのテクスチャ、リソースパック同梱）
+- パックアイコンをクリスタルデザインに変更
+- 初回スポーン時の自動配布と、醸造台＋ガラス瓶のクラフトレシピを追加
 
 ### v2.0.0
 - 「Easy Effects」に改名、全面リニューアル
@@ -55,7 +62,7 @@ https://discord.com/invite/TBUd8Jckdd
 ## English
 
 **Easy Effects** is a Minecraft Bedrock add-on that lets you apply buffs and debuffs from a simple menu.
-Use a brewing stand to open the menu, pick an effect, and choose its duration (10 seconds to infinite) and level (1-10).
+Use the custom item "Effect Menu" (a crystal item; apply both the behavior pack and the bundled `resource_pack/`) to open the menu, pick an effect, and choose its duration (10 seconds to infinite) and level (1-10). The item is handed out on first spawn, and can also be crafted from a brewing stand and a glass bottle.
 
 Features: 17 buffs / 19 debuffs, one-tap presets (combat, mining, exploration, underwater, all buffs), an active-effect list with remaining time, selective removal, and applying effects to other players.
 Requires the **Beta APIs** experiment to be enabled, as the pack uses the `beta` Script API modules.

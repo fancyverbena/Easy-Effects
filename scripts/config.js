@@ -1,7 +1,10 @@
 // Easy Effects の設定。ここだけ編集すれば挙動を変えられます。
 export const CONFIG = {
-  // メニューを開くアイテム
-  triggerItem: "minecraft:brewing_stand",
+  // メニューを開くアイテム（独自アイテム「エフェクトメニュー」）
+  triggerItem: "easy_effects:menu",
+
+  // 初回スポーン時にメニューアイテムを持っていなければ自動で配る
+  giveMenuItemOnJoin: true,
 
   // メニューを使える人をタグで制限したい場合はタグ名を入れる（例: "admin"）。
   // 空文字なら誰でも使えます。
